@@ -1,0 +1,67 @@
+trigger:
+  - '*'
+
+pr:
+  - '*'
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  # Create an Azure DevOps SonarQube service connection with this name.
+  sonarQubeServiceConnection: SonarQube
+
+steps:
+  - checkout: self
+
+  - task: UsePythonVersion@0
+    displayName: Use Python 3.14
+    inputs:
+      versionSpec: '3.14'
+      architecture: x64
+
+  - task: NodeTool@0
+    displayName: Use Node.js 24
+    inputs:
+      versionSpec: '24.x'
+
+  - script: |
+      corepack enable
+      corepack prepare yarn@1.22.22 --activate
+    displayName: Set up Yarn
+
+  - task: SonarQubePrepare@7
+    displayName: Prepare SonarQube analysis
+    inputs:
+      SonarQube: $(sonarQubeServiceConnection)
+      scannerMode: cli
+      configMode: manual
+      cliProjectKey: hrms
+      cliProjectName: HRMS
+      cliSources: hrms,frontend/src,roster/src,islands/src
+      extraProperties: |
+        sonar.python.version=3.14
+        sonar.exclusions=**/node_modules/**,**/dist/**,**/public/**,**/www/**,**/__pycache__/**
+
+  - script: python -m compileall -q hrms
+    displayName: Check Python syntax
+
+  - script: |
+      yarn install --non-interactive
+      yarn build
+    workingDirectory: frontend
+    displayName: Build frontend
+
+  - script: |
+      yarn install --non-interactive
+      yarn build
+    workingDirectory: roster
+    displayName: Build roster
+
+  - task: SonarQubeAnalyze@7
+    displayName: Run SonarQube analysis
+
+  - task: SonarQubePublish@7
+    displayName: Publish SonarQube quality gate
+    inputs:
+      pollingTimeoutSec: '300'
