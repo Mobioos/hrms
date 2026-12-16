@@ -3,9 +3,11 @@ frontend/src/theme
 hrms/dock/hrms
 hrms/expenses
 *.props
-*.js
 *.json
+*.txt
+*.md
 *.xml
+*.po
 .git/
 .cursor/
 .github/
