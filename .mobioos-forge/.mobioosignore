@@ -5,7 +5,6 @@ hrms/expenses
 *.props
 *.json
 *.txt
-*.md
 *.xml
 *.po
 .git/
